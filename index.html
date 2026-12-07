@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShelfFinder Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE sleek modern SaaS product, calm and confident
+   IDEA a real search product: command bar, result cards, status badges, a right rail of AI notes
+   PICTURE the walking-time line from you to every copy, inside a product card
+   COLOUR pure white / near-black at night, ink #0b0c10, electric blue #3355ff, green only for "on the shelf"
+   TYPE Geist throughout, weight contrast for hierarchy
+   LAYOUT top bar, hero with command bar, then main column + right rail; phone stacks to one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c10);--ink:light-dark(#0b0c10,#ededf0);--mute:light-dark(#60646c,#9a9ea8);--line:light-dark(#e8e8ec,#23252d);--panel:light-dark(#f7f7f9,#121319);--card:light-dark(#ffffff,#121319);--acc:light-dark(#3355ff,#7b93ff);--accs:color-mix(in srgb,var(--acc) 10%,transparent);--ok:light-dark(#0e8a4a,#3ddc84);--oks:color-mix(in srgb,var(--ok) 13%,transparent);--sh:0 1px 2px rgba(10,12,20,.05),0 10px 30px -14px rgba(10,12,20,.18);--lam:light-dark(#3355ff,#7b93ff);--sou:light-dark(#e2580f,#ff8a4c);--wan:light-dark(#0b8a8c,#3cc7c9);--wes:light-dark(#7b2fd0,#b98cff);--tlc:light-dark(#d0175f,#ff6fa5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Geist,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.08;margin:0;font-weight:600}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nw{white-space:nowrap}
+.sr{position:absolute;left:-9999px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:14px;min-height:62px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;margin-right:auto}
+.logo svg{width:28px;height:28px}
+.seg{display:flex;padding:4px;border-radius:11px;background:var(--panel);border:1px solid var(--line)}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:500;color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.loc{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);padding:7px 12px;border:1px solid var(--line);border-radius:999px}
+.loc i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--oks)}
+@media(max-width:600px){.loc{display:none}.seg{width:100%}.seg button{flex:1}}
+</style>
+<header class="nav">
+  <div class="wrap">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="var(--ink)"/><rect x="7" y="8" width="3.4" height="12" rx="1" fill="var(--bg)"/><rect x="12" y="6" width="3.4" height="14" rx="1" fill="var(--bg)"/><rect x="17" y="9" width="3.4" height="11" rx="1" transform="rotate(-14 18.7 14.5)" fill="var(--acc)"/></svg>
+      <span id="brand">ShelfFinder</span>
+    </div>
+    <div class="seg" role="tablist">
+      <button id="tabSearch" role="tab" aria-selected="true">Find a book</button>
+      <button id="tabList" role="tab" aria-selected="false">Reading list</button>
+    </div>
+    <div class="loc"><i></i>Stockwell, SW9</div>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;padding:48px 0 30px;border-bottom:1px solid var(--line);background:radial-gradient(60% 120% at 50% -10%,var(--accs),transparent 70%)}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(transparent,#000 20%,transparent 85%);mask-image:linear-gradient(transparent,#000 20%,transparent 85%);pointer-events:none;opacity:.7}
+.hero .wrap{position:relative;max-width:820px;text-align:center}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;padding:5px 12px 5px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.kick b{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600}
+.hero h1{font-size:clamp(32px,5.2vw,50px);margin:18px 0 10px;text-wrap:balance}
+.hero p.lead{color:var(--mute);font-size:17px;margin:0 auto;max-width:56ch;text-wrap:balance}
+.cmd{display:flex;align-items:center;gap:6px;margin:28px auto 0;padding:7px 7px 7px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(10,12,20,.06),0 24px 48px -20px color-mix(in srgb,var(--acc) 45%,transparent);text-align:left}
+.cmd:focus-within{border-color:var(--acc)}
+.cmd svg{flex:none;width:20px;height:20px;color:var(--mute)}
+.cmd input{flex:1;font:inherit;font-size:16px;min-height:46px;border:0;outline:0;background:transparent;color:var(--ink)}
+.go{flex:none;min-height:46px;padding:0 20px;border:0;border-radius:11px;background:var(--ink);color:var(--bg)!important;font-weight:600}
+.go:hover{opacity:.88}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.chip{min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13.5px;text-align:left;max-width:100%;transition:border-color .15s}
+.chip:hover{border-color:var(--acc)}
+.chip span{color:var(--mute)}
+@media(max-width:600px){.hero{padding-top:30px}.go span{display:none}.go{padding:0 14px}}
+</style>
+<main>
+<div id="viewSearch">
+<section class="hero">
+  <div class="wrap">
+    <span class="kick"><b>AI</b>5 library systems · 1 search</span>
+    <h1>Find any book on a shelf near you</h1>
+    <p class="lead">Type a title, or just describe the book. We check every library system around Lambeth at once and tell you the quickest way to borrow it.</p>
+    <form id="f" class="cmd" autocomplete="off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="q" class="sr">Book title or description</label>
+      <input id="q" placeholder="A title, an author, or what the book is about">
+      <button class="go" type="submit">Search<span> libraries</span></button>
+    </form>
+    <div class="chips">
+      <button class="chip" id="ex1" type="button"><span>Exact title ·</span> Small Island</button>
+      <button class="chip" id="ex2" type="button"><span>Description ·</span> strict, religious dad in Nigeria, told by his teenage daughter</button>
+      <button class="chip" id="ex3" type="button"><span>Not in any library ·</span> A Room Called Earth</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.app{padding-top:28px;padding-bottom:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:22px}
+.prog{max-width:620px;margin:0 auto}
+.prog h3{font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.prog h3 span{color:var(--mute);font-weight:500}
+.bar{height:4px;border-radius:4px;background:var(--panel);margin:12px 0 14px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:14px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--mute);transition:color .2s}
+.steps li.on{color:var(--ink)}
+.tick{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;color:transparent}
+.on .tick{background:var(--acc);border-color:var(--acc);color:#fff}
+.sd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:2px;flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:18px}
+</style>
+
+<style>
+.ans .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--oks);color:var(--ok)}
+.b-ok::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-acc{background:var(--accs);color:var(--acc)}
+.b-mute{background:var(--panel);color:var(--mute);border:1px solid var(--line)}
+.ans h2{font-size:clamp(24px,3.2vw,32px);margin:14px 0 8px;text-wrap:balance}
+.ans h2 em{font-style:normal;color:var(--acc)}
+.ans p{margin:0;color:var(--mute);max-width:62ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.btn{min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--mute)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.ch h3{font-size:15px}
+.ch span{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:220px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:12.5px Geist,Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+</style>
+
+<style>
+.tw{overflow-x:auto;margin:6px -22px -22px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12.5px;font-weight:500;color:var(--mute);text-align:left;padding:10px 22px;background:var(--panel);border-block:1px solid var(--line)}
+td{padding:13px 22px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{font-size:12.5px;color:var(--mute)}
+.lib{display:flex;gap:9px;align-items:baseline}
+@media(max-width:600px){.tw{margin:6px -16px -16px}.card{padding:16px}.stack thead{display:none}.stack tr{display:grid;padding:10px 16px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12.5px;text-align:left}}
+</style>
+
+<style>
+.rail .card{padding:18px}
+.ai h3{font-size:14px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.spark{width:22px;height:22px;border-radius:7px;background:var(--accs);color:var(--acc);display:grid;place-items:center}
+.ai p{margin:0 0 8px;font-size:14px}
+.ai p:last-child{margin:0}
+.ai .q{font-size:13px;color:var(--mute);border-left:2px solid var(--line);padding-left:10px}
+.tipc{background:linear-gradient(var(--accs),var(--accs)),var(--card);border-color:color-mix(in srgb,var(--acc) 30%,var(--line))}
+.sys{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.sys li{display:flex;align-items:center;gap:8px}
+.sys li b{margin-left:auto;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.check{color:var(--ok);font-weight:700}
+.opts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
+.opts li{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.opts li:first-child{border-top:0;padding-top:6px}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600}
+.oh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.opts p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+.shops{display:flex;flex-wrap:wrap;gap:8px}
+.shops a{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);margin-top:10px;resize:vertical}
+.empty{text-align:center;color:var(--mute);padding:20px}
+.foot{font-size:12.5px;color:var(--mute);text-align:center;margin-top:28px}
+</style>
+<section class="app wrap">
+  <div id="progWrap" hidden><div class="card prog"><h3>Searching <span id="progPct">0%</span></h3><div class="bar"><i id="progBar"></i></div><ol class="steps" id="steps"></ol></div></div>
+  <div id="result"></div>
+  <p class="foot">Prototype · library availability and walking times are sample data · location set to Stockwell, SW9</p>
+</section>
+</div>
+
+<style>
+.lh{padding:40px 0 8px}
+.lh h1{font-size:clamp(30px,4.6vw,44px);margin-bottom:8px}
+.lh p{margin:0;color:var(--mute);font-size:16px}
+.imp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.gr{width:22px;height:22px;border-radius:6px;background:#e9e5d6;color:#5b4636;font-weight:700;display:grid;place-items:center;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+@media(max-width:720px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpi .v{font-size:clamp(34px,4.4vw,44px);font-weight:600;letter-spacing:-.035em;line-height:1}
+.kpi .v small{font-size:.45em;color:var(--mute);font-weight:500;letter-spacing:0;margin-left:4px}
+.kpi p{margin:8px 0 0;color:var(--mute);font-size:14px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start;margin-top:18px}
+@media(max-width:900px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.sort{display:flex;gap:4px;padding:3px;border-radius:9px;background:var(--panel);border:1px solid var(--line)}
+.sort button{min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;font-size:13px;color:var(--mute)}
+.sort button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+</style>
+<div id="viewList" hidden>
+  <section class="wrap" style="padding-bottom:44px">
+    <div class="lh">
+      <h1>Your reading list, mapped to the shelf</h1>
+      <p>Every book on your Goodreads “Want to read” shelf, matched to the nearest copy you can borrow.</p>
+      <div class="imp"><span class="badge b-ok">Synced</span><span class="note"><span class="gr" style="display:inline-grid;vertical-align:middle;margin-right:6px">g</span>Imported from your Goodreads library export · 8 books</span><button class="btn" id="reimport" type="button">Re-import</button></div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="v" id="k1"></div><p>on a shelf within a 20 min walk, right now</p></div>
+      <div class="card kpi"><div class="v" id="k2"></div><p>due back this week, reserve to be first in line</p></div>
+      <div class="card kpi"><div class="v" id="k3"></div><p>library systems hold your books, searched for you</p></div>
+    </div>
+    <div class="lgrid">
+      <div class="card">
+        <div class="ch"><h3>Want to read</h3><div class="sort" role="group" aria-label="Sort"><button id="sNear" aria-pressed="true">Nearest available</button><button id="sShelf" aria-pressed="false">Shelf order</button></div></div>
+        <div class="tw"><table class="stack" id="listTbl"></table></div>
+      </div>
+      <div class="col rail">
+        <div class="card ai tipc" id="trip"></div>
+        <div class="card ai"><h3><span class="spark">✦</span>While you wait</h3><p><b>Intermezzo</b> has a queue everywhere. The shortest is 2 people at Durning Library, so reserve it there.</p></div>
+      </div>
+    </div>
+    <p class="foot">Prototype · sample shelf and sample availability · location set to Stockwell, SW9</p>
+  </section>
+</div>
+</main>
+
+<script>
+{
+const SYS={lam:'Lambeth',sou:'Southwark (SELMS)',wan:'Wandsworth',wes:'Westminster & Kensington',tlc:'Libraries Consortium'};
+const CARD={lam:'Your Lambeth card works',sou:'Free Southwark card needed',wan:'Free Wandsworth card needed',wes:'Free Westminster card needed',tlc:'Free consortium card needed'};
+const ST={on:['On the shelf','b-ok'],due:['Due back','b-acc'],loan:['On loan','b-mute'],res:['Reserved','b-mute']};
+const BOOKS={
+ small:{title:'Small Island',author:'Andrea Levy',year:2004,mode:'exact',
+  head:'The closest copy is at <em>Brixton Library</em>, a 15 min walk away.',
+  sub:'On the shelf now, and your Lambeth card works. No reservation needed, just walk in.',
+  tip:'<h3><span class="spark">✦</span>Worth the wait?</h3><p>If you wait till <b>Sunday</b>, a copy is due back at <b>Tate South Lambeth Library (Vauxhall)</b>, only a 7 min walk away.</p><p>Reserve it now and you’re first in line.</p>',
+  copies:[['Tate South Lambeth Library (Vauxhall)','lam',7,'due','Sun 13 Dec'],['Brixton Library','lam',15,'on',''],['Durning Library (Kennington)','lam',19,'loan','Mon 21 Dec'],['Camberwell Library','sou',27,'on',''],['Battersea Library','wan',31,'on',''],['Pimlico Library','wes',34,'loan','Fri 18 Dec'],['Lewisham Library','tlc',58,'on','']]},
+ purple:{title:'Purple Hibiscus',author:'Chimamanda Ngozi Adichie',year:2003,mode:'desc',
+  head:'You can borrow it today at <em>Camberwell Library</em>, an 18 min walk away.',
+  sub:'It’s a Southwark library, so you’ll need a free Southwark card. You can join online, then collect the book at the desk.',
+  tip:'<h3><span class="spark">✦</span>Rather stay in Lambeth?</h3><p>The <b>Brixton Library</b> copy is due back on <b>Thursday</b>, a 15 min walk. Reserve it and it’s yours on return.</p><p>The Vauxhall copy already has 3 people waiting, so skip that one.</p>',
+  alts:'Also close: <i>Half of a Yellow Sun</i> (Adichie), <i>Stay With Me</i> (Ayọ̀bámi Adébáyọ̀)',
+  copies:[['Tate South Lambeth Library (Vauxhall)','lam',7,'res','3 waiting'],['Brixton Library','lam',15,'due','Thu 10 Dec'],['Camberwell Library','sou',18,'on',''],['Battersea Library','wan',31,'on',''],['Pimlico Library','wes',34,'on','']]},
+ room:{title:'A Room Called Earth',author:'Madeleine Ryan',year:2020,mode:'exact',copies:[]}
+};
+const ALT=[
+ ['Ask Lambeth Libraries to buy it','Libraries choose new stock partly from reader requests, and once it’s bought everyone nearby can borrow it. We’ll write the request for you.','Free','draft'],
+ ['Borrow it from a library further away','Lambeth can request a copy from another library service for you to collect locally.','About £2.50','ill'],
+ ['Buy it second-hand','Charity and second-hand sellers keep books in circulation and cost less.','From about £3','',[['Oxfam online shop','https://onlineshop.oxfam.org.uk'],['World of Books','https://www.wob.com']]],
+ ['Buy it new from an independent bookshop','Your money supports independent bookshops, including ones near you.','Full price','',[['Bookshop.org','https://uk.bookshop.org'],['Hive','https://www.hive.co.uk']]]
+];
+const SHELF=[
+ ['Small Island','Andrea Levy','Brixton Library','lam',15,'on',''],
+ ['Purple Hibiscus','Chimamanda Ngozi Adichie','Camberwell Library','sou',18,'on',''],
+ ['The Bee Sting','Paul Murray','Tate South Lambeth Library (Vauxhall)','lam',7,'on',''],
+ ['Demon Copperhead','Barbara Kingsolver','Brixton Library','lam',15,'on',''],
+ ['Intermezzo','Sally Rooney','Durning Library (Kennington)','lam',19,'res','2 waiting'],
+ ['James','Percival Everett','Brixton Library','lam',15,'due','Wed 9 Dec'],
+ ['The Ministry of Time','Kaliane Bradley','Battersea Library','wan',31,'on',''],
+ ['Orbital','Samantha Harvey','Tate South Lambeth Library (Vauxhall)','lam',7,'on','']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+const badge=(st,x)=>`<span class="badge ${ST[st][1]}">${ST[st][0]}${x?' · '+esc(x):''}</span>`;
+let drawFn=null,token=0;
+
+function pick(q){
+  const t=q.toLowerCase();
+  if(/small island|andrea levy/.test(t))return'small';
+  if(/purple|hibiscus|adichie|nigeria|religious|strict/.test(t))return'purple';
+  if(/room called earth|madeleine ryan/.test(t))return'room';
+  return null;
+}
+async function run(q){
+  const my=++token,key=pick(q);
+  $('result').innerHTML='';drawFn=null;
+  if(!key){$('progWrap').hidden=true;$('result').innerHTML='<div class="card empty">This prototype knows two example searches. Try one of the suggestions above.</div>';return}
+  const b=BOOKS[key];
+  const items=[b.mode==='exact'?`Reading your search: exact title “${esc(q)}”`:'Understanding your description with AI',`Matched <b>${b.title}</b> by ${b.author} · all editions`]
+    .concat(Object.keys(SYS).map(k=>`<span class="sd" style="background:var(--${k})"></span>Checking ${SYS[k]}`))
+    .concat(['Ranking by “borrow today” and walking time']);
+  $('steps').innerHTML=items.map(s=>`<li><span class="tick">✓</span><span>${s}</span></li>`).join('');
+  $('progWrap').hidden=false;
+  const lis=[...$('steps').querySelectorAll('li')];
+  for(let i=0;i<lis.length;i++){
+    await wait(i===0&&key==='purple'?900:340);if(my!==token)return;
+    lis[i].classList.add('on');const p=Math.round((i+1)/lis.length*100);$('progBar').style.width=p+'%';$('progPct').textContent=p+'%';
+  }
+  await wait(300);if(my!==token)return;
+  $('progWrap').hidden=true;render(b,q);
+}
+function renderNone(b){
+  const letter=`Hello Lambeth Libraries,\n\nI'd like to suggest a book for your stock: "${b.title}" by ${b.author} (${b.year}). I searched Lambeth and the neighbouring library services and couldn't find a copy anywhere nearby. I'd be glad to borrow it if you're able to buy it.\n\nThank you,\n[Your name and library card number]`;
+  $('result').innerHTML=`<div class="grid">
+  <div class="col">
+    <div class="card ans">
+      <div class="meta"><span class="badge b-mute">Not stocked nearby</span><span>${b.title} · ${b.author} · ${b.year}</span></div>
+      <h2>No library near you has this book yet.</h2><p>We checked all 5 library systems around Lambeth. Here are your next best options, starting with the free ones.</p>
+    </div>
+    <div class="card"><div class="ch"><h3>Your options, best first</h3></div>
+      <ol class="opts">${ALT.map((a,i)=>`<li><span class="num">${i+1}</span><div><div class="oh"><b>${a[0]}</b><span class="badge ${i<2?'b-ok':'b-mute'}">${a[2]}</span></div><p>${a[1]}</p>${a[3]==='draft'?`<button class="btn pri" id="draftBtn" type="button">Draft my request</button><div id="draftBox" hidden><textarea id="draft" rows="8" aria-label="Request to Lambeth Libraries">${esc(letter)}</textarea><div class="acts" style="margin-top:10px"><button class="btn" id="copyBtn" type="button">Copy request</button><span class="note" id="copyNote">Send it to libraries@lambeth.gov.uk</span></div></div>`:''}${a[3]==='ill'?`<span class="note">Ask at any Lambeth library desk or through your online account.</span>`:''}${a[4]?`<div class="shops">${a[4].map(s=>`<a class="btn" href="${s[1]}" target="_blank" rel="noopener">${s[0]} ↗</a>`).join('')}</div>`:''}</div></li>`).join('')}</ol>
+      <p class="note" style="margin:16px 0 0">We never send you to Amazon, or to Amazon-owned sites such as AbeBooks.</p>
+    </div>
+  </div>
+  <div class="col rail">
+    <div class="card ai tipc"><h3><span class="spark">✦</span>Why ask the library first?</h3><p>One request can put the book on a shelf for everyone in Lambeth. Buying it helps only you.</p><p>While you wait, here are similar books on the shelf near you: <i>Eleanor Oliphant Is Completely Fine</i> at Brixton, and <i>Sorrow and Bliss</i> at Vauxhall.</p></div>
+    <div class="card"><div class="ch"><h3>Library systems checked</h3></div>
+      <ul class="sys">${Object.keys(SYS).map(k=>`<li><span class="check">✓</span><span class="sd" style="background:var(--${k})"></span>${SYS[k]}<b>0 copies</b></li>`).join('')}</ul>
+    </div>
+  </div></div>`;
+  $('draftBtn').addEventListener('click',()=>{$('draftBox').hidden=false;$('draftBtn').hidden=true});
+  $('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('draft').value);$('copyNote').textContent='Copied. Send it to libraries@lambeth.gov.uk'}catch(e){$('draft').select();$('copyNote').textContent='Select the text and copy it'}});
+}
+function render(b,q){
+  if(!b.copies.length)return renderNone(b);
+  const rows=[...b.copies].sort((x,y)=>x[2]-y[2]);
+  const counts={};b.copies.forEach(c=>counts[c[1]]=(counts[c[1]]||0)+1);
+  $('result').innerHTML=`<div class="grid">
+  <div class="col">
+    <div class="card ans">
+      <div class="meta"><span class="badge b-ok">Best option</span><span>${b.title} · ${b.author} · ${b.year}</span></div>
+      <h2>${b.head}</h2><p>${b.sub}</p>
+      <div class="acts"><button class="btn pri" id="resv" type="button">Reserve for collection</button><button class="btn" id="dirs" type="button">Walking directions</button><span class="note" id="actNote"></span></div>
+    </div>
+    <div class="card"><div class="ch"><h3>Walking distance</h3><span>${rows.length} copies across ${Object.keys(counts).length} systems</span></div>
+      <div class="fig" aria-label="Walking time from you to each copy"><svg id="line"></svg></div>
+      <div class="legend">${Object.keys(SYS).map(k=>`<span><i style="background:var(--${k})"></i>${SYS[k]}</span>`).join('')}<span><i style="background:var(--ok)"></i>On the shelf</span></div>
+    </div>
+    <div class="card"><div class="ch"><h3>All copies</h3><span>Sorted by walking time</span></div>
+      <div class="tw"><table class="stack"><thead><tr><th>Library</th><th>Status</th><th class="n">Walk</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td data-l="Library"><div class="lib"><span class="sd" style="background:var(--${r[1]})"></span><div>${r[0]}<div class="sub">${SYS[r[1]]} · ${CARD[r[1]]}</div></div></div></td><td data-l="Status">${badge(r[3],r[4])}</td><td class="n" data-l="Walk">${r[2]} min</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+  </div>
+  <div class="col rail">
+    ${b.mode==='desc'?`<div class="card ai"><h3><span class="spark">✦</span>AI match</h3><p class="q">“${esc(q)}”</p><p>Strong match: <b>${b.title}</b> by ${b.author}. Narrated by 15-year-old Kambili, whose devout father rules the family home in Enugu.</p><p class="sub">${b.alts}</p></div>`:''}
+    <div class="card ai tipc">${b.tip}</div>
+    <div class="card"><div class="ch"><h3>Library systems checked</h3></div>
+      <ul class="sys">${Object.keys(SYS).map(k=>`<li><span class="check">✓</span><span class="sd" style="background:var(--${k})"></span>${SYS[k]}<b>${counts[k]||0} ${counts[k]===1?'copy':'copies'}</b></li>`).join('')}</ul>
+      <p class="note" style="margin:14px 0 0">By hand: 4 minutes and 5 browser tabs.</p>
+    </div>
+  </div></div>`;
+  $('resv').addEventListener('click',()=>{$('actNote').textContent='Prototype: the live version hands off to the library’s own reservation page.'});
+  $('dirs').addEventListener('click',()=>{$('actNote').textContent='Prototype: the live version opens walking directions.'});
+  const s=$('line');
+  drawFn=()=>{
+    const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+    const L=40,R=W-24,y=H-54,max=60,x=m=>L+(R-L)*Math.min(m,max)/max;
+    let o=`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`;
+    o+=`<circle cx="${L}" cy="${y}" r="8" fill="var(--ink)"/><circle cx="${L}" cy="${y}" r="14" fill="none" stroke="var(--ink)" stroke-opacity=".2" stroke-width="2"/><text x="${L}" y="${y+34}" text-anchor="middle" font-weight="600">You</text>`;
+    [15,30,45,60].forEach(m=>{o+=`<text x="${x(m)}" y="${y+34}" text-anchor="middle" style="fill:var(--mute)">${m}${W<520&&m<60?'':' min'}</text>`});
+    const short=n=>n.replace(' Library','').replace(/\s*\(.*\)/,'').replace('Tate South Lambeth','Vauxhall');
+    rows.forEach((r,i)=>{
+      const cx=x(r[2]),ly=y-[38,74,110][i%3],on=r[3]==='on';
+      o+=`<line x1="${cx}" y1="${y}" x2="${cx}" y2="${ly+6}" stroke="var(--${r[1]})" stroke-width="1.5" stroke-dasharray="${on?'0':'3 3'}"/>`;
+      o+=`<circle cx="${cx}" cy="${y}" r="${on?9:6}" fill="${on?'var(--ok)':'var(--card)'}" stroke="var(--${r[1]})" stroke-width="3"/>`;
+      const a=cx>W-90?'end':cx<90?'start':'middle';
+      o+=`<text x="${cx}" y="${ly}" text-anchor="${a}" font-weight="600">${short(r[0])} <tspan style="fill:var(--mute)" font-weight="400">${r[2]}m</tspan></text>`;
+    });
+    s.innerHTML=o;
+  };
+  drawFn();
+}
+const ro=new ResizeObserver(()=>drawFn&&drawFn());
+ro.observe(document.body);
+
+$('f').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(q)run(q)});
+$('ex1').addEventListener('click',()=>{$('q').value='Small Island';run('Small Island')});
+$('ex3').addEventListener('click',()=>{$('q').value='A Room Called Earth';run('A Room Called Earth')});
+$('ex2').addEventListener('click',()=>{const t='strict, religious dad in Nigeria, told by his teenage daughter';$('q').value=t;run(t)});
+
+let order='near';
+function renderList(){
+  const rows=SHELF.map((r,i)=>({r,i})).sort((a,b)=>order==='near'?((a.r[5]==='on'?0:1)-(b.r[5]==='on'?0:1))||a.r[4]-b.r[4]:a.i-b.i);
+  const near=SHELF.filter(r=>r[5]==='on'&&r[4]<=20).length,due=SHELF.filter(r=>r[5]==='due').length,sys=new Set(SHELF.map(r=>r[3])).size;
+  $('k1').innerHTML=`${near}<small>of ${SHELF.length}</small>`;
+  $('k2').innerHTML=`${due}<small>${due===1?'book':'books'}</small>`;
+  $('k3').innerHTML=`${sys}<small>systems</small>`;
+  const byLib={};SHELF.filter(r=>r[5]==='on').forEach(r=>{(byLib[r[2]]=byLib[r[2]]||[]).push(r[0])});
+  const best=Object.entries(byLib).sort((a,b)=>b[1].length-a[1].length)[0];
+  const extra=SHELF.find(r=>r[2]===best[0]&&r[5]==='due');
+  $('trip').innerHTML=`<h3><span class="spark">✦</span>One trip, ${best[1].length} books</h3><p><b>${esc(best[0])}</b> has <i>${best[1].map(esc).join('</i> and <i>')}</i> on the shelf now.</p>${extra?`<p><i>${esc(extra[0])}</i> is due back there on ${esc(extra[6].split(' ')[0])}. Reserve it and collect all ${best[1].length+1} together.</p>`:''}`;
+  $('listTbl').innerHTML=`<thead><tr><th>Book</th><th>Nearest copy</th><th>Status</th><th class="n">Walk</th></tr></thead><tbody>${rows.map(({r})=>`<tr><td data-l="Book"><b>${esc(r[0])}</b><div class="sub">${esc(r[1])}</div></td><td data-l="Nearest copy"><div class="lib"><span class="sd" style="background:var(--${r[3]})"></span><div>${esc(r[2])}<div class="sub">${CARD[r[3]]}</div></div></div></td><td data-l="Status">${badge(r[5],r[6])}</td><td class="n" data-l="Walk">${r[4]} min</td></tr>`).join('')}</tbody>`;
+}
+function sortBtn(v){order=v;$('sNear').setAttribute('aria-pressed',v==='near');$('sShelf').setAttribute('aria-pressed',v==='shelf');renderList()}
+$('sNear').addEventListener('click',()=>sortBtn('near'));
+$('sShelf').addEventListener('click',()=>sortBtn('shelf'));
+$('reimport').addEventListener('click',()=>{const b=$('reimport');b.textContent='Imported 8 books ✓';setTimeout(()=>b.textContent='Re-import',1600)});
+
+function tab(which){
+  const s=which==='search';
+  $('viewSearch').hidden=!s;$('viewList').hidden=s;
+  $('tabSearch').setAttribute('aria-selected',s);$('tabList').setAttribute('aria-selected',!s);
+  if(!s)renderList();else if(drawFn)requestAnimationFrame(drawFn);
+  scrollTo(0,0);
+}
+$('tabSearch').addEventListener('click',()=>tab('search'));
+$('tabList').addEventListener('click',()=>tab('list'));
+
+$('q').value='Small Island';render(BOOKS.small,'Small Island');
+}
+</script>
+</body>
+</html>
