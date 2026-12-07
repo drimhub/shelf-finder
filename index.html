@@ -91,7 +91,7 @@ button{font:inherit;cursor:pointer;color:inherit}
     </form>
     <div class="chips">
       <button class="chip" id="ex1" type="button"><span>Exact title ·</span> Small Island</button>
-      <button class="chip" id="ex2" type="button"><span>Description ·</span> strict, religious dad in Nigeria, told by his teenage daughter</button>
+      <button class="chip" id="ex2" type="button"><span>Description ·</span> non fiction book about the troubles in Northern Ireland, well sourced</button>
       <button class="chip" id="ex3" type="button"><span>Not in any library ·</span> A Room Called Earth</button>
     </div>
   </div>
@@ -238,11 +238,12 @@ const BOOKS={
   sub:'On the shelf now, and your Lambeth card works. No reservation needed, just walk in.',
   tip:'<h3><span class="spark">✦</span>Worth the wait?</h3><p>If you wait till <b>Sunday</b>, a copy is due back at <b>Tate South Lambeth Library (Vauxhall)</b>, only a 7 min walk away.</p><p>Reserve it now and you’re first in line.</p>',
   copies:[['Tate South Lambeth Library (Vauxhall)','lam',7,'due','Sun 13 Dec'],['Brixton Library','lam',15,'on',''],['Durning Library (Kennington)','lam',19,'loan','Mon 21 Dec'],['Camberwell Library','sou',27,'on',''],['Battersea Library','wan',31,'on',''],['Pimlico Library','wes',34,'loan','Fri 18 Dec'],['Lewisham Library','tlc',58,'on','']]},
- purple:{title:'Purple Hibiscus',author:'Chimamanda Ngozi Adichie',year:2003,mode:'desc',
+ purple:{title:'Say Nothing',author:'Patrick Radden Keefe',year:2018,mode:'desc',
+  blurb:'Non-fiction history of the Troubles, built around the 1972 disappearance of Jean McConville and drawing on years of interviews and archive research.',
   head:'You can borrow it today at <em>Camberwell Library</em>, an 18 min walk away.',
   sub:'It’s a Southwark library, so you’ll need a free Southwark card. You can join online, then collect the book at the desk.',
   tip:'<h3><span class="spark">✦</span>Rather stay in Lambeth?</h3><p>The <b>Brixton Library</b> copy is due back on <b>Thursday</b>, a 15 min walk. Reserve it and it’s yours on return.</p><p>The Vauxhall copy already has 3 people waiting, so skip that one.</p>',
-  alts:'Also close: <i>Half of a Yellow Sun</i> (Adichie), <i>Stay With Me</i> (Ayọ̀bámi Adébáyọ̀)',
+  alts:'Also close: <i>Making Sense of the Troubles</i> (David McKittrick and David McVea), <i>Lost Lives</i> (David McKittrick and others)',
   copies:[['Tate South Lambeth Library (Vauxhall)','lam',7,'res','3 waiting'],['Brixton Library','lam',15,'due','Thu 10 Dec'],['Camberwell Library','sou',18,'on',''],['Battersea Library','wan',31,'on',''],['Pimlico Library','wes',34,'on','']]},
  room:{title:'A Room Called Earth',author:'Madeleine Ryan',year:2020,mode:'exact',copies:[]}
 };
@@ -271,7 +272,7 @@ let drawFn=null,token=0;
 function pick(q){
   const t=q.toLowerCase();
   if(/small island|andrea levy/.test(t))return'small';
-  if(/purple|hibiscus|adichie|nigeria|religious|strict/.test(t))return'purple';
+  if(/say nothing|radden keefe|troubles|northern ireland/.test(t))return'purple';
   if(/room called earth|madeleine ryan/.test(t))return'room';
   return null;
 }
@@ -337,7 +338,7 @@ function render(b,q){
     </div>
   </div>
   <div class="col rail">
-    ${b.mode==='desc'?`<div class="card ai"><h3><span class="spark">✦</span>AI match</h3><p class="q">“${esc(q)}”</p><p>Strong match: <b>${b.title}</b> by ${b.author}. Narrated by 15-year-old Kambili, whose devout father rules the family home in Enugu.</p><p class="sub">${b.alts}</p></div>`:''}
+    ${b.mode==='desc'?`<div class="card ai"><h3><span class="spark">✦</span>AI match</h3><p class="q">“${esc(q)}”</p><p>Strong match: <b>${b.title}</b> by ${b.author}. ${b.blurb}</p><p class="sub">${b.alts}</p></div>`:''}
     <div class="card ai tipc">${b.tip}</div>
     <div class="card"><div class="ch"><h3>Library systems checked</h3></div>
       <ul class="sys">${Object.keys(SYS).map(k=>`<li><span class="check">✓</span><span class="sd" style="background:var(--${k})"></span>${SYS[k]}<b>${counts[k]||0} ${counts[k]===1?'copy':'copies'}</b></li>`).join('')}</ul>
@@ -371,7 +372,7 @@ ro.observe(document.body);
 $('f').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(q)run(q)});
 $('ex1').addEventListener('click',()=>{$('q').value='Small Island';run('Small Island')});
 $('ex3').addEventListener('click',()=>{$('q').value='A Room Called Earth';run('A Room Called Earth')});
-$('ex2').addEventListener('click',()=>{const t='strict, religious dad in Nigeria, told by his teenage daughter';$('q').value=t;run(t)});
+$('ex2').addEventListener('click',()=>{const t='non fiction book about the troubles in Northern Ireland, well sourced';$('q').value=t;run(t)});
 
 let order='near';
 function renderList(){
